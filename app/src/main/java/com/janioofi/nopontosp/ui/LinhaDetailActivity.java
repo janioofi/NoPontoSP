@@ -71,7 +71,7 @@ public class LinhaDetailActivity extends AppCompatActivity {
         new Thread(() -> {
             try {
                 List<Parada> result = GtfsGeometry.loadStops(
-                        getAssets(), letreiro, sentido, destination);
+                        this, letreiro, sentido, destination);
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     binding.progressBar.setVisibility(View.GONE);

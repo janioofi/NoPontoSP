@@ -10,12 +10,15 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.janioofi.nopontosp.R;
 import com.janioofi.nopontosp.ThemeModeManager;
 import com.janioofi.nopontosp.databinding.ActivitySettingsBinding;
+import com.janioofi.nopontosp.repository.GtfsZipImporter;
 import com.janioofi.nopontosp.repository.OlhoVivoRepository;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.security.GeneralSecurityException;
 
 public class SettingsActivity extends AppCompatActivity {
+    private static final int REQUEST_GTFS_ZIP = 410;
 
     private ActivitySettingsBinding binding;
     private OlhoVivoRepository repository;
@@ -41,6 +44,57 @@ public class SettingsActivity extends AppCompatActivity {
                         Uri.parse("https://www.sptrans.com.br/desenvolvedores/"))));
         binding.btnSalvarToken.setOnClickListener(v -> salvarToken());
         binding.btnRemoverToken.setOnClickListener(v -> removerToken());
+        binding.btnImportGtfs.setOnClickListener(v -> selecionarGtfs());
+        atualizarStatusGtfs();
+    }
+
+    private void selecionarGtfs() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/zip");
+        startActivityForResult(intent, REQUEST_GTFS_ZIP);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_GTFS_ZIP || resultCode != RESULT_OK
+                || data == null || data.getData() == null) return;
+
+        binding.btnImportGtfs.setEnabled(false);
+        binding.textGtfsStatus.setText(R.string.gtfs_import_progress);
+        Uri uri = data.getData();
+        new Thread(() -> {
+            try (InputStream input = getContentResolver().openInputStream(uri)) {
+                if (input == null) throw new IOException("Não foi possível abrir o arquivo selecionado.");
+                GtfsZipImporter.importZip(this, input, message -> runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        binding.textGtfsStatus.setText(message);
+                    }
+                }));
+            } catch (Exception error) {
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        binding.textGtfsStatus.setText(getString(
+                                R.string.gtfs_import_error, String.valueOf(error.getLocalizedMessage())));
+                    }
+                });
+            } finally {
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        binding.btnImportGtfs.setEnabled(true);
+                    }
+                });
+            }
+        }, "gtfs-import").start();
+    }
+
+    private void atualizarStatusGtfs() {
+        if (GtfsZipImporter.hasImportedFeed(this)) {
+            binding.textGtfsStatus.setText(R.string.gtfs_imported_status);
+        } else {
+            binding.textGtfsStatus.setText(R.string.gtfs_default_status);
+        }
     }
 
     private void configurarTema() {

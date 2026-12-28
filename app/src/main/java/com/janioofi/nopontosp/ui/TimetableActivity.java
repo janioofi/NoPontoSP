@@ -84,7 +84,7 @@ public class TimetableActivity extends AppCompatActivity {
 
         executor.execute(() -> {
             try {
-                GtfsTransitStore loaded = GtfsTransitStore.load(getAssets());
+                GtfsTransitStore loaded = GtfsTransitStore.load(this);
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     store = loaded;

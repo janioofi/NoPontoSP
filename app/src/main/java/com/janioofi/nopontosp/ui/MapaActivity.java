@@ -247,15 +247,16 @@ public class MapaActivity extends AppCompatActivity {
             String stopsError = null;
             boolean exactDirection = false;
             try {
-                points = com.janioofi.nopontosp.repository.GtfsGeometry.load(getAssets(), route, sentido, destinoSentido);
+                points = com.janioofi.nopontosp.repository.GtfsGeometry.load(
+                        this, route, sentido, destinoSentido);
                 exactDirection = com.janioofi.nopontosp.repository.GtfsGeometry.hasExactDirection(
-                        getAssets(), route, sentido, destinoSentido);
+                        this, route, sentido, destinoSentido);
             } catch (Exception error) {
                 android.util.Log.e("MapaActivity", "Não foi possível carregar a geometria GTFS.", error);
             }
             try {
                 stops = com.janioofi.nopontosp.repository.GtfsGeometry.loadStops(
-                        getAssets(), route, sentido, destinoSentido);
+                        this, route, sentido, destinoSentido);
             } catch (Exception error) {
                 stopsError = error.getLocalizedMessage();
                 android.util.Log.e("MapaActivity", "Não foi possível carregar as paradas GTFS.", error);

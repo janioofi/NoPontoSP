@@ -23,6 +23,8 @@ import com.janioofi.nopontosp.domain.Parada;
 import com.janioofi.nopontosp.ui.adapters.NearbyStopAdapter;
 
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -203,6 +205,12 @@ public final class NearbyStopsActivity extends AppCompatActivity {
     }
 
     private InputStream openStopsTable() throws IOException {
+        if (com.janioofi.nopontosp.repository.GtfsZipImporter.hasImportedFeed(this)) {
+            File imported = com.janioofi.nopontosp.repository.GtfsZipImporter.importedFile(
+                    this, "tables/stops.txt");
+            if (imported.isFile()) return new FileInputStream(imported);
+            throw new FileNotFoundException(imported.getPath());
+        }
         try {
             return new GZIPInputStream(getAssets().open("gtfs/tables/stops.csv.gz"));
         } catch (FileNotFoundException missingNewCompressedTable) {

@@ -12,6 +12,8 @@ Para compartilhar a versão de release, use `app/build/outputs/apk/release/app-r
 
 A SPTrans disponibiliza o GTFS e a API Olho Vivo para desenvolvedores. A documentação consultada descreve os serviços e o cadastro de aplicativos, mas não estabelece, por si só, uma licença explícita para republicar o conjunto de dados. A licença deste código não concede direitos sobre dados da SPTrans. Antes de redistribuir o GTFS ou seus derivados (inclusive arquivos `.json.gz`) em um fork, APK ou outro serviço, consulte os termos atuais de download e uso da SPTrans e confirme que a redistribuição é permitida. Na ausência de autorização clara, obtenha os dados diretamente da SPTrans e não os adicione ao repositório.
 
+Também é possível atualizar os dados sem gerar outro APK: no app, abra **Configurações > Atualizar dados GTFS > Selecionar ZIP do GTFS** e escolha o arquivo `.zip` oficial. A importação e a preparação dos trajetos acontecem localmente no aparelho; o arquivo selecionado deve conter `routes.txt`, `trips.txt`, `stops.txt`, `stop_times.txt`, `calendar.txt` e `shapes.txt` (ou `shapes1.txt`, `shapes2.txt` e `shapes3.txt`). `frequencies.txt` é opcional. O limite é 160 MB descompactado. Aguarde a mensagem de conclusão antes de fechar o app. Os dados importados ficam no armazenamento privado do dispositivo e substituem os dados incluídos no APK; uma importação inválida ou interrompida não deve substituir o conjunto anterior.
+
 Para preparar os recursos localmente, baixe e extraia o GTFS oficial em uma pasta fora de `app/src/main/assets`, contendo `routes.txt`, `trips.txt`, `stops.txt`, `stop_times.txt`, `calendar.txt` e `shapes.txt` (ou `shapes1.txt`, `shapes2.txt` e `shapes3.txt`). `frequencies.txt` é opcional. Execute, na raiz do projeto:
 
 ```powershell

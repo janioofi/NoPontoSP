@@ -1,6 +1,7 @@
 package com.janioofi.nopontosp.repository;
 
 import android.content.res.AssetManager;
+import android.content.Context;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.osmdroid.util.GeoPoint;
@@ -11,6 +12,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.FileInputStream;
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -49,11 +52,22 @@ public final class GtfsGeometry {
     }
 
     private static String readJsonAsset(AssetManager assets, String assetBase) throws IOException {
+        return readJsonAsset(null, assets, assetBase);
+    }
+
+    private static String readJsonAsset(Context context, AssetManager assets, String assetBase)
+            throws IOException {
         InputStream raw;
-        try {
-            raw = assets.open(assetBase + ".json");
-        } catch (FileNotFoundException missingUncompressedAsset) {
-            raw = assets.open(assetBase + ".json.gz");
+        File imported = importedAsset(context, assetBase);
+        if (imported != null) {
+            if (!imported.isFile()) throw new FileNotFoundException(imported.getPath());
+            raw = new FileInputStream(imported);
+        } else {
+            try {
+                raw = assets.open(assetBase + ".json");
+            } catch (FileNotFoundException missingUncompressedAsset) {
+                raw = assets.open(assetBase + ".json.gz");
+            }
         }
 
         BufferedInputStream input = new BufferedInputStream(raw);
@@ -89,9 +103,19 @@ public final class GtfsGeometry {
     }
 
     public static List<GeoPoint> load(AssetManager assets, String route, int sentido, String destination) throws Exception {
+        return load(null, assets, route, sentido, destination);
+    }
+
+    public static List<GeoPoint> load(Context context, String route, int sentido,
+                                      String destination) throws Exception {
+        return load(context, context.getAssets(), route, sentido, destination);
+    }
+
+    private static List<GeoPoint> load(Context context, AssetManager assets, String route,
+                                       int sentido, String destination) throws Exception {
         if (route == null || route.trim().isEmpty()) return Collections.emptyList();
 
-        JSONObject index = new JSONObject(read(assets.open("gtfs/index.json")));
+        JSONObject index = new JSONObject(readIndex(context, assets));
         EntrySelection selection = selectEntry(index, route, sentido, destination, true);
         if (selection == null) return Collections.emptyList();
         JSONArray selectedEntry = selection.entry;
@@ -99,7 +123,7 @@ public final class GtfsGeometry {
 
         JSONArray points;
         try {
-            points = new JSONArray(readJsonAsset(assets, "gtfs/" + selectedShapeId));
+            points = new JSONArray(readJsonAsset(context, assets, "gtfs/" + selectedShapeId));
         } catch (IOException e) {
             return Collections.emptyList();
         }
@@ -117,16 +141,36 @@ public final class GtfsGeometry {
 
     public static boolean hasExactDirection(AssetManager assets, String route, int sentido,
                                             String destination) throws Exception {
+        return hasExactDirection(null, assets, route, sentido, destination);
+    }
+
+    public static boolean hasExactDirection(Context context, String route, int sentido,
+                                            String destination) throws Exception {
+        return hasExactDirection(context, context.getAssets(), route, sentido, destination);
+    }
+
+    private static boolean hasExactDirection(Context context, AssetManager assets, String route,
+                                             int sentido, String destination) throws Exception {
         if (route == null || route.trim().isEmpty()) return false;
-        JSONObject index = new JSONObject(read(assets.open("gtfs/index.json")));
+        JSONObject index = new JSONObject(readIndex(context, assets));
         return selectEntry(index, route, sentido, destination, false) != null;
     }
 
     public static List<Parada> loadStops(AssetManager assets, String route, int sentido,
                                          String destination) throws Exception {
+        return loadStops(null, assets, route, sentido, destination);
+    }
+
+    public static List<Parada> loadStops(Context context, String route, int sentido,
+                                         String destination) throws Exception {
+        return loadStops(context, context.getAssets(), route, sentido, destination);
+    }
+
+    private static List<Parada> loadStops(Context context, AssetManager assets, String route,
+                                          int sentido, String destination) throws Exception {
         if (route == null || route.trim().isEmpty()) return Collections.emptyList();
 
-        JSONObject index = new JSONObject(read(assets.open("gtfs/index.json")));
+        JSONObject index = new JSONObject(readIndex(context, assets));
         EntrySelection selection = selectEntry(index, route, sentido, destination, false);
         if (selection == null) return Collections.emptyList();
         JSONArray selectedEntry = selection.entry;
@@ -135,10 +179,10 @@ public final class GtfsGeometry {
         try {
             String tripId = selectedEntry.optString(3, "");
             if (!tripId.isEmpty()) {
-                stops = new JSONArray(readJsonAsset(assets, "gtfs/stops_by_trip/" + tripId));
+                stops = new JSONArray(readJsonAsset(context, assets, "gtfs/stops_by_trip/" + tripId));
             } else {
                 stops = new JSONArray(readJsonAsset(
-                        assets, "gtfs/stops/" + selectedEntry.getString(1)));
+                        context, assets, "gtfs/stops/" + selectedEntry.getString(1)));
             }
         } catch (FileNotFoundException missingStops) {
             return Collections.emptyList();
@@ -160,6 +204,34 @@ public final class GtfsGeometry {
             result.add(new Parada(code, name, "", latitude, longitude));
         }
         return result;
+    }
+
+    private static String readIndex(Context context, AssetManager assets) throws IOException {
+        if (context != null && GtfsZipImporter.hasImportedFeed(context)) {
+            File imported = GtfsZipImporter.importedFile(context, "index.json");
+            if (imported.isFile()) return read(new FileInputStream(imported));
+            throw new FileNotFoundException(imported.getPath());
+        }
+        return read(assets.open("gtfs/index.json"));
+    }
+
+    private static File importedAsset(Context context, String assetBase) {
+        if (context == null || !GtfsZipImporter.hasImportedFeed(context)
+                || !assetBase.startsWith("gtfs/")) return null;
+        String key = assetBase.substring("gtfs/".length());
+        if ("index.json".equals(key)) {
+            return GtfsZipImporter.importedFile(context, "index.json");
+        }
+        int suffix = key.lastIndexOf(".json");
+        if (suffix >= 0) key = key.substring(0, suffix);
+        if (key.startsWith("stops_by_trip/")) {
+            String id = key.substring("stops_by_trip/".length());
+            return GtfsZipImporter.importedFile(context,
+                    "stops_by_trip/" + GtfsZipImporter.safeName(id) + ".json.gz");
+        }
+        if (key.startsWith("stops/")) return null;
+        return GtfsZipImporter.importedFile(context,
+                "shapes/" + GtfsZipImporter.safeName(key) + ".json.gz");
     }
 
     private static EntrySelection selectEntry(JSONObject index, String route, int sentido,

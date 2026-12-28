@@ -88,6 +88,13 @@
     <string name="msg_token_saved">Token salvo. A conexão será autenticada na próxima consulta.</string>
     <string name="msg_token_save_error">Não foi possível salvar o token: %1$s</string>
     <string name="msg_token_removed">Token removido.</string>
+    <string name="settings_gtfs_title">Atualizar dados GTFS</string>
+    <string name="settings_gtfs_description">Selecione o ZIP GTFS oficial salvo no dispositivo. A importação é feita no aparelho; os horários, pontos e trajetos passam a usar esses dados. O ZIP pode ocupar até 160 MB descompactado. Uma importação inválida mantém os dados anteriores.</string>
+    <string name="action_import_gtfs">Selecionar ZIP do GTFS</string>
+    <string name="gtfs_default_status">Usando os dados GTFS incluídos no app.</string>
+    <string name="gtfs_imported_status">Usando o GTFS importado neste dispositivo.</string>
+    <string name="gtfs_import_progress">Importando GTFS… mantenha o app aberto.</string>
+    <string name="gtfs_import_error">Não foi possível importar o GTFS: %1$s</string>
 
     <string name="hint_busca_linha">Buscar linha (nome ou número)</string>
     <string name="btn_buscar">Buscar</string>

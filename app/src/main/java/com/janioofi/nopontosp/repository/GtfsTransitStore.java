@@ -1,9 +1,11 @@
 package com.janioofi.nopontosp.repository;
 
 import android.content.res.AssetManager;
+import android.content.Context;
 
 import java.io.BufferedReader;
 import java.io.FileNotFoundException;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -105,7 +107,8 @@ public final class GtfsTransitStore {
     private final Map<String, List<StopTime>> stopTimesByTrip;
     private final Map<String, List<Trip>> tripsByRoute;
 
-    private GtfsTransitStore(AssetManager assets) throws IOException {
+    private GtfsTransitStore(Context context) throws IOException {
+        AssetManager assets = context.getAssets();
         stops = new LinkedHashMap<>();
         routes = new LinkedHashMap<>();
         trips = new HashMap<>();
@@ -114,20 +117,26 @@ public final class GtfsTransitStore {
         stopTimesByStop = new HashMap<>();
         stopTimesByTrip = new HashMap<>();
         tripsByRoute = new HashMap<>();
-        readRoutes(assets);
-        readStops(assets);
-        readCalendars(assets);
-        readTrips(assets);
-        readStopTimes(assets);
-        readFrequencies(assets);
+        readRoutes(context, assets);
+        readStops(context, assets);
+        readCalendars(context, assets);
+        readTrips(context, assets);
+        readStopTimes(context, assets);
+        readFrequencies(context, assets);
     }
 
-    public static GtfsTransitStore load(AssetManager assets) throws IOException {
+    public static GtfsTransitStore load(Context context) throws IOException {
         GtfsTransitStore cached = instance;
         if (cached != null) return cached;
         synchronized (GtfsTransitStore.class) {
-            if (instance == null) instance = new GtfsTransitStore(assets);
+            if (instance == null) instance = new GtfsTransitStore(context.getApplicationContext());
             return instance;
+        }
+    }
+
+    public static void clearCache() {
+        synchronized (GtfsTransitStore.class) {
+            instance = null;
         }
     }
 
@@ -273,15 +282,15 @@ public final class GtfsTransitStore {
                 .thenComparing(departure -> departure.route == null ? "" : departure.route.shortName));
     }
 
-    private void readRoutes(AssetManager assets) throws IOException {
-        readCsv(assets, "routes.txt", false, row -> {
+    private void readRoutes(Context context, AssetManager assets) throws IOException {
+        readCsv(context, assets, "routes.txt", false, row -> {
             if (row.size() < 4) return;
             routes.put(row.get(0), new Route(row.get(0), row.get(2), row.get(3)));
         });
     }
 
-    private void readStops(AssetManager assets) throws IOException {
-        readCsv(assets, "stops.txt", false, row -> {
+    private void readStops(Context context, AssetManager assets) throws IOException {
+        readCsv(context, assets, "stops.txt", false, row -> {
             if (row.size() < 5) return;
             try {
                 double latitude = Double.parseDouble(row.get(3));
@@ -296,15 +305,15 @@ public final class GtfsTransitStore {
         });
     }
 
-    private void readCalendars(AssetManager assets) throws IOException {
-        readCsv(assets, "calendar.txt", false, row -> {
+    private void readCalendars(Context context, AssetManager assets) throws IOException {
+        readCsv(context, assets, "calendar.txt", false, row -> {
             if (row.size() < 8) return;
             calendars.put(row.get(0), new ServiceCalendar(row));
         });
     }
 
-    private void readTrips(AssetManager assets) throws IOException {
-        readCsv(assets, "trips.txt", false, row -> {
+    private void readTrips(Context context, AssetManager assets) throws IOException {
+        readCsv(context, assets, "trips.txt", false, row -> {
             if (row.size() < 5) return;
             Trip trip = new Trip(row.get(0), row.get(1), row.get(2), row.get(3), row.get(4));
             trips.put(trip.id, trip);
@@ -312,8 +321,8 @@ public final class GtfsTransitStore {
         });
     }
 
-    private void readStopTimes(AssetManager assets) throws IOException {
-        readCsv(assets, "stop_times.txt", false, row -> {
+    private void readStopTimes(Context context, AssetManager assets) throws IOException {
+        readCsv(context, assets, "stop_times.txt", false, row -> {
             if (row.size() < 5) return;
             try {
                 StopTime stopTime = new StopTime(row.get(0), parseTime(row.get(1)),
@@ -330,8 +339,8 @@ public final class GtfsTransitStore {
         for (List<StopTime> times : stopTimesByTrip.values()) times.sort(bySequence);
     }
 
-    private void readFrequencies(AssetManager assets) throws IOException {
-        readCsv(assets, "frequencies.txt", true, row -> {
+    private void readFrequencies(Context context, AssetManager assets) throws IOException {
+        readCsv(context, assets, "frequencies.txt", true, row -> {
             if (row.size() < 4) return;
             try {
                 Frequency frequency = new Frequency(row.get(0), parseTime(row.get(1)),
@@ -346,11 +355,11 @@ public final class GtfsTransitStore {
         });
     }
 
-    private static void readCsv(AssetManager assets, String name, boolean optional,
+    private static void readCsv(Context context, AssetManager assets, String name, boolean optional,
                                 CsvRowConsumer consumer) throws IOException {
         InputStreamAndCompression input;
         try {
-            input = openGtfsTable(assets, name);
+            input = openGtfsTable(context, assets, name);
         } catch (FileNotFoundException missing) {
             if (optional) return;
             throw missing;
@@ -364,8 +373,16 @@ public final class GtfsTransitStore {
         }
     }
 
-    private static InputStreamAndCompression openGtfsTable(AssetManager assets, String name)
+    private static InputStreamAndCompression openGtfsTable(Context context, AssetManager assets,
+                                                           String name)
             throws IOException {
+        java.io.File imported = GtfsZipImporter.importedFile(context, "tables/" + name);
+        if (GtfsZipImporter.hasImportedFeed(context)) {
+            if (imported.isFile()) {
+                return new InputStreamAndCompression(new FileInputStream(imported), false);
+            }
+            throw new FileNotFoundException(imported.getPath());
+        }
         try {
             return new InputStreamAndCompression(
                     assets.open("gtfs/tables/" + name.replace(".txt", ".csv.gz")), true);

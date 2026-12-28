@@ -29,7 +29,6 @@ import com.janioofi.nopontosp.service.TransitAlertService;
 import com.janioofi.nopontosp.ui.adapters.PrevisaoAdapter;
 
 import org.osmdroid.config.Configuration;
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
 import org.osmdroid.util.BoundingBox;
 import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.overlay.Polyline;
@@ -126,10 +125,12 @@ public class MapaActivity extends AppCompatActivity {
         }
         binding.toolbar.setNavigationOnClickListener(v -> onBackPressed());
 
-        binding.mapView.setTileSource(TileSourceFactory.MAPNIK);
         binding.mapView.setMultiTouchControls(true);
         binding.mapView.getOverlayManager().getTilesOverlay().setColorFilter(null);
-        binding.textMapAttribution.setText(R.string.map_attribution_light);
+        MapTileSourceConfig.updateMap(
+                this, binding.mapView, binding.textMapAttribution, binding.btnMapLayer);
+        binding.btnMapLayer.setOnClickListener(v -> MapTileSourceConfig.showStyleChooser(
+                this, binding.mapView, binding.textMapAttribution, binding.btnMapLayer));
         binding.btnProximityAlert.setVisibility(
                 codigoLinha >= 0 && codigoParada >= 0 ? View.VISIBLE : View.GONE);
         binding.btnProximityAlert.setOnClickListener(v -> alternarAlertaProximidade());
@@ -149,7 +150,6 @@ public class MapaActivity extends AppCompatActivity {
                     ? R.string.map_hide_options : R.string.map_options);
         });
         binding.btnMapOptions.setVisibility(codigoLinha == -1 ? View.GONE : View.VISIBLE);
-        binding.textMapAttribution.setText(R.string.map_attribution_light);
         localizacaoOverlay = new MyLocationNewOverlay(
                 new GpsMyLocationProvider(this), binding.mapView);
         android.graphics.Bitmap location = locationBitmap();

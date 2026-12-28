@@ -37,6 +37,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_margin="6dp"
+        android:maxWidth="280dp"
         android:background="@color/map_attribution_background"
         android:paddingStart="6dp"
         android:paddingTop="3dp"
@@ -156,6 +157,14 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:visibility="gone">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnMapLayer"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/map_layer_button_base"
+                android:textAllCaps="false" />
 
             <com.google.android.material.switchmaterial.SwitchMaterial
                 android:id="@+id/switchMostrarPontos"

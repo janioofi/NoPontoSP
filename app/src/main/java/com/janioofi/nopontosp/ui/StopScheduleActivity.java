@@ -31,7 +31,6 @@ import com.janioofi.nopontosp.repository.GtfsTransitStore;
 import com.janioofi.nopontosp.ui.adapters.GtfsDepartureAdapter;
 
 import org.osmdroid.config.Configuration;
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
 import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.Overlay;
@@ -77,11 +76,13 @@ public class StopScheduleActivity extends AppCompatActivity {
         binding = ActivityStopScheduleBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         binding.toolbar.setNavigationOnClickListener(v -> finish());
-        binding.mapView.setTileSource(TileSourceFactory.MAPNIK);
         binding.mapView.setMultiTouchControls(true);
         binding.mapView.getController().setZoom(14.0);
         binding.mapView.getController().setCenter(new GeoPoint(-23.5505, -46.6333));
-        binding.textMapAttribution.setText(R.string.map_attribution_light);
+        MapTileSourceConfig.updateMap(
+                this, binding.mapView, binding.textMapAttribution, binding.btnMapLayer);
+        binding.btnMapLayer.setOnClickListener(v -> MapTileSourceConfig.showStyleChooser(
+                this, binding.mapView, binding.textMapAttribution, binding.btnMapLayer));
         locationManager = (LocationManager) getSystemService(LOCATION_SERVICE);
         myLocationOverlay = new MyLocationNewOverlay(
                 new GpsMyLocationProvider(this), binding.mapView);

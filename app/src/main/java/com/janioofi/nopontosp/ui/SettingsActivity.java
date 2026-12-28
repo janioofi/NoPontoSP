@@ -32,6 +32,9 @@ public class SettingsActivity extends AppCompatActivity {
         repository = OlhoVivoRepository.getInstance(this);
         binding.toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
         configurarTema();
+        binding.btnSaveMapTilerKey.setOnClickListener(v -> salvarChaveMapTiler());
+        binding.btnRemoveMapTilerKey.setOnClickListener(v -> removerChaveMapTiler());
+        atualizarStatusChaveMapTiler();
         binding.btnToggleTokenHelp.setOnClickListener(v -> {
             boolean show = binding.tokenHelpContent.getVisibility() != View.VISIBLE;
             binding.tokenHelpContent.setVisibility(show ? View.VISIBLE : View.GONE);
@@ -116,6 +119,30 @@ public class SettingsActivity extends AppCompatActivity {
                 ThemeModeManager.setMode(this, selectedMode);
             }
         });
+    }
+
+    private void salvarChaveMapTiler() {
+        String apiKey = binding.editMapTilerKey.getText() == null
+                ? "" : binding.editMapTilerKey.getText().toString().trim();
+        if (apiKey.isEmpty()) {
+            binding.inputLayoutMapTilerKey.setError(getString(R.string.maptiler_key_empty));
+            return;
+        }
+        binding.inputLayoutMapTilerKey.setError(null);
+        MapTileSourceConfig.saveApiKey(this, apiKey);
+        binding.editMapTilerKey.setText(null);
+        binding.textMapTilerKeyStatus.setText(R.string.maptiler_key_saved);
+    }
+
+    private void removerChaveMapTiler() {
+        MapTileSourceConfig.removeApiKey(this);
+        binding.editMapTilerKey.setText(null);
+        atualizarStatusChaveMapTiler();
+    }
+
+    private void atualizarStatusChaveMapTiler() {
+        binding.textMapTilerKeyStatus.setText(MapTileSourceConfig.hasApiKey(this)
+                ? R.string.maptiler_key_configured : R.string.maptiler_key_not_configured);
     }
 
     private void salvarToken() {
